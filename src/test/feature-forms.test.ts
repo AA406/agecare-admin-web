@@ -1,0 +1,76 @@
+import { expect, it } from 'vitest'
+import { parseContent } from '../features/content/forms'
+import { parseNewTicket, parseTicketUpdate } from '../features/support/forms'
+import { parseProduct, parseCaregiverReview } from '../features/marketplace/forms'
+import { parseStaffUpdate, parseStaffCreate } from '../features/staff/forms'
+
+const content = {
+  title: 'Noticia de prueba',
+  body: 'Contenido suficiente para la noticia.',
+  tags: 'salud, cuidado',
+  publish_at: '',
+}
+it('sends only allowed content fields and converts optional scheduling', () => {
+  expect(parseContent({ ...content, role: 'admin' })).toEqual({
+    title: content.title,
+    body: content.body,
+    tags: ['salud', 'cuidado'],
+    publish_at: null,
+  })
+})
+it.each(['invalid-date', '2020-01-01T10:00'])(
+  'rejects an invalid or past schedule: %s',
+  (publish_at) => {
+    expect(() => parseContent({ ...content, publish_at }, Date.parse('2026-09-13'))).toThrow(
+      /fecha futura/,
+    )
+  },
+)
+it('rejects an unsupported ticket priority before sending', () => {
+  expect(() =>
+    parseNewTicket({
+      subject: 'Ticket prueba',
+      user_email: 'test@example.com',
+      category: 'other',
+      priority: 'unknown',
+      description: 'Prueba',
+    }),
+  ).toThrow(/priority/)
+})
+it('rejects reopening a closed ticket and normalizes unassigned tickets', () => {
+  const values = { status: 'open', category: 'other', priority: 'low', assigned_to: '' }
+  expect(() => parseTicketUpdate(values, ['closed'])).toThrow(/status/)
+  expect(parseTicketUpdate({ ...values, status: 'closed' }, ['closed']).assigned_to).toBeNull()
+})
+it('rejects unsafe provider links and invalid prices', () => {
+  const product = {
+    name: 'Artículo',
+    category: 'Apoyo',
+    vendor: 'Proveedor',
+    external_url: 'https://example.com',
+    price_clp: 1000,
+  }
+  expect(() => parseProduct({ ...product, external_url: 'javascript:alert(1)' }, false)).toThrow(
+    /HTTPS/,
+  )
+  expect(() => parseProduct({ ...product, price_clp: Infinity }, false)).toThrow(/número/)
+  expect(() => parseProduct({ ...product, price_clp: 100.5 }, false)).toThrow(/entero/)
+})
+it('does not erase an existing caregiver note when the new note is empty', () => {
+  expect(parseCaregiverReview({ status: 'approved', internal_note: '' })).toEqual({
+    status: 'approved',
+  })
+})
+it('omits self-deactivation and always requests MFA when creating administrators', () => {
+  expect(
+    parseStaffUpdate({ full_name: 'Nombre ejemplo', role: 'admin', is_active: false }, true),
+  ).not.toHaveProperty('is_active')
+  expect(
+    parseStaffCreate({
+      full_name: 'Nombre ejemplo',
+      email: 'test@example.com',
+      role: 'admin',
+      require_mfa: false,
+    }).require_mfa,
+  ).toBe(true)
+})

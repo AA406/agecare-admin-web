@@ -1,0 +1,30 @@
+.toast-region {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999;
+  max-width: calc(100% - 48px);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #cce1d1;
+  border-radius: 12px;
+  box-shadow: 0 8px 35px #12283f17;
+  background: white;
+  padding: 15px 16px;
+  font-size: 13px;
+  color: var(--ac-navy-800);
+}
+.toast > svg {
+  color: var(--ac-ok-600);
+}
+.fatal-error {
+  max-width: 680px;
+  margin: 15vh auto;
+  padding: 30px;
+}
+.fatal-error h1 {
+  margin-bottom: 20px;
+}

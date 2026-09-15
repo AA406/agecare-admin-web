@@ -1,0 +1,125 @@
+import type { Session } from './types'
+import { API_BASE, DEMO_ENABLED } from './config'
+import { ApiError, parseError } from './errors'
+import { getSession, getSessionVersion, setSession, updateSession } from './session'
+export { API_BASE, DEMO_ENABLED } from './config'
+export { ApiError, parseError } from './errors'
+export { getSession, setSession } from './session'
+
+export function queryString(params: Record<string, string | number | boolean | undefined | null>) {
+  const q = new URLSearchParams()
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== '') q.set(key, String(val))
+  })
+  return q.size ? '?' + q : ''
+}
+
+const superseded = () => new DOMException('La sesión cambió. Solicitud descartada.', 'AbortError')
+let refreshFlight: { version: number; promise: Promise<void> } | null = null
+
+async function refreshSession(session: Session, version: number) {
+  try {
+    const response = await fetch(API_BASE + '/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (getSessionVersion() !== version) throw superseded()
+    if (!response.ok) throw await parseError(response)
+    const tokens = (await response.json()) as Pick<Session, 'access_token' | 'refresh_token'>
+    const current = getSession()
+    if (
+      !current ||
+      current.refresh_token !== session.refresh_token ||
+      !updateSession({ ...current, ...tokens }, version)
+    )
+      throw superseded()
+  } catch (error) {
+    if (
+      getSessionVersion() === version &&
+      error instanceof ApiError &&
+      [401, 403].includes(error.status)
+    )
+      setSession(null)
+    throw error
+  }
+}
+
+export async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const session = getSession()
+  const version = getSessionVersion()
+  const assertCurrent = () => {
+    if (path !== '/auth/logout' && getSessionVersion() !== version) throw superseded()
+  }
+  try {
+    if (DEMO_ENABLED && session?.demo) {
+      const { demoRequest } = await import('../mocks/demo')
+      assertCurrent()
+      const result = await demoRequest<T>(path, init, version)
+      assertCurrent()
+      return result
+    }
+    const headers = new Headers(init.headers)
+    if (init.body) headers.set('Content-Type', 'application/json')
+    if (session) headers.set('Authorization', 'Bearer ' + session.access_token)
+    const response = await fetch(API_BASE + path, {
+      ...init,
+      headers,
+      signal: init.signal || AbortSignal.timeout(20000),
+    })
+    assertCurrent()
+    if (
+      response.status === 401 &&
+      session &&
+      retry &&
+      !['/auth/login', '/auth/refresh', '/auth/logout'].includes(path)
+    ) {
+      if (getSession()?.access_token !== session.access_token) return request<T>(path, init, false)
+      if (!refreshFlight || refreshFlight.version !== version) {
+        const promise = refreshSession(session, version).finally(() => {
+          if (refreshFlight?.promise === promise) refreshFlight = null
+        })
+        refreshFlight = { version, promise }
+      }
+      await refreshFlight.promise
+      assertCurrent()
+      return request<T>(path, init, false)
+    }
+    if (!response.ok) {
+      const error = await parseError(response)
+      assertCurrent()
+      if (
+        response.status === 401 &&
+        session &&
+        getSessionVersion() === version &&
+        !path.startsWith('/auth/login')
+      )
+        setSession(null)
+      throw error
+    }
+    if (response.status === 204) return undefined as T
+    const result = (await response.json()) as T
+    assertCurrent()
+    return result
+  } catch (error) {
+    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError'))
+      throw error
+    throw new ApiError(
+      'No pudimos conectar con el servicio. Comprueba que la API esté disponible y vuelve a intentarlo.',
+    )
+  }
+}
+export const api = {
+  get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>(path, {
+      method: 'POST',
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    }),
+  patch: <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  put: <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
+  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+}

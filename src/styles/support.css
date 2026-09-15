@@ -1,0 +1,110 @@
+.ticket-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  justify-content: space-between;
+}
+.ticket-heading h3 {
+  font-size: 20px;
+  line-height: 1.4;
+}
+.ticket-heading p {
+  font-size: 12px;
+  color: var(--ac-text-secondary);
+  margin-top: 6px;
+}
+.ticket-metadata {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+  background: #f8f7f3;
+  border-radius: 11px;
+  padding: 17px;
+  margin: 22px 0;
+  color: var(--ac-text-secondary);
+  font-size: 11px;
+}
+.ticket-metadata strong {
+  display: block;
+  color: var(--ac-navy-800);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.ticket-description {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.conversation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--ac-border);
+  padding-top: 23px;
+  margin: 23px 0 20px;
+}
+.conversation-heading span {
+  font-size: 11px;
+  color: var(--ac-text-secondary);
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.message {
+  padding: 15px;
+  border: 1px solid var(--ac-border);
+  border-radius: 11px;
+}
+.message-internal {
+  background: #fcf8ed;
+  border-color: #e9dfc6;
+}
+.message header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.message header span {
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #7e631b;
+}
+.message time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ac-text-secondary);
+}
+.message p {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.reply-form {
+  margin-top: 20px;
+}
+.reply-form > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.reply-form > div:last-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}

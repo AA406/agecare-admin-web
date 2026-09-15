@@ -1,0 +1,45 @@
+/* Fuente: AgeCare_Guia_de_Diseno_v1.docx, anexos A y sección 10.3. */
+:root {
+  --ac-font: 'Nunito Sans Variable', 'Nunito Sans', 'Segoe UI', Roboto, sans-serif;
+  --ac-navy-800: #12283f;
+  --ac-navy-700: #1b3a5a;
+  --ac-navy-500: #3a5a7c;
+  --ac-navy-100: #dce4ee;
+  --ac-teal-700: #0a5453;
+  --ac-teal-600: #0e7c7b;
+  --ac-teal-500: #1b9594;
+  --ac-teal-100: #d9eceb;
+  --ac-teal-50: #eef6f5;
+  --ac-coral-700: #b8482e;
+  --ac-coral-600: #d65f42;
+  --ac-coral-500: #e8765a;
+  --ac-coral-100: #fdede7;
+  --ac-gold-700: #8a6300;
+  --ac-gold-500: #d9a300;
+  --ac-gold-100: #f8ebbf;
+  --ac-surface-bg: #f7f4ee;
+  --ac-surface-sunken: #efeae1;
+  --ac-surface-card: #ffffff;
+  --ac-border: #e3ded4;
+  --ac-text-primary: #12283f;
+  --ac-text-secondary: #5b6573;
+  --ac-text-tertiary: #7c8794;
+  --ac-ok-600: #247a4a;
+  --ac-ok-100: #e1f4e7;
+  --ac-ok-700: #1f6b42;
+  --ac-warn-500: #e9a23b;
+  --ac-warn-100: #fcefd1;
+  --ac-warn-700: #8f5800;
+  --ac-attention-600: #c8362b;
+  --ac-attention-100: #fadcd8;
+  --ac-attention-700: #9e2a21;
+  --ac-info-600: #2f6fb3;
+  --ac-info-100: #dde9f7;
+  --ac-info-700: #245b95;
+  --ac-space-1: 4px;
+  --ac-space-2: 8px;
+  --ac-space-3: 12px;
+  --ac-space-4: 16px;
+  --ac-space-5: 24px;
+  --ac-space-6: 32px;
+}
