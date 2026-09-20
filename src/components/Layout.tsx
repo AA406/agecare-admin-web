@@ -66,15 +66,26 @@ export const navigation: {
     ],
   },
 ]
+export const navItems = navigation.flatMap((g) => g.items)
+export const NO_ACCESS_PATH = '/sin-acceso'
 export function HomeRedirect() {
   const { can } = useAuth()
+  return <Navigate replace to={navItems.find((item) => can(item.module))?.path || NO_ACCESS_PATH} />
+}
+export function NoAccess({
+  message = 'Tu rol no tiene permisos para consultar este módulo.',
+  children,
+}: {
+  message?: string
+  children?: React.ReactNode
+}) {
   return (
-    <Navigate
-      replace
-      to={
-        navigation.flatMap((g) => g.items).find((item) => can(item.module))?.path || '/sin-acceso'
-      }
-    />
+    <div className="empty">
+      <ShieldCheck size={36} />
+      <h1>Acceso restringido</h1>
+      <p>{message}</p>
+      {children}
+    </div>
   )
 }
 export function Guard({ module, children }: { module: Module; children: React.ReactNode }) {
@@ -82,14 +93,11 @@ export function Guard({ module, children }: { module: Module; children: React.Re
   return can(module) ? (
     children
   ) : (
-    <div className="empty">
-      <ShieldCheck size={36} />
-      <h1>Acceso restringido</h1>
-      <p>Tu rol no tiene permisos para consultar este módulo.</p>
+    <NoAccess>
       <NavLink to="/" className="btn">
         Volver al inicio
       </NavLink>
-    </div>
+    </NoAccess>
   )
 }
 export function Layout() {
@@ -111,7 +119,7 @@ export function Layout() {
   useEffect(() => {
     setMenu(false)
     document.querySelector<HTMLElement>('#main-content')?.focus()
-    const item = navigation.flatMap((g) => g.items).find((i) => i.path === location.pathname)
+    const item = navItems.find((i) => i.path === location.pathname)
     document.title = `${item?.name || 'Administración'} · AgeCare`
   }, [location.pathname])
   useEffect(() => {
@@ -125,7 +133,7 @@ export function Layout() {
   }, [menu])
   if (loading) return <Loading text="Verificando sesión…" />
   if (!session) return <Navigate to="/login" replace />
-  const current = navigation.flatMap((g) => g.items).find((i) => i.path === location.pathname)
+  const current = navItems.find((i) => i.path === location.pathname)
   const group = navigation.find((g) => g.items.some((i) => i.path === location.pathname))?.title
   async function endSession() {
     try {

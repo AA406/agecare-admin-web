@@ -182,6 +182,37 @@ describe('Contrato HTTP · PB-08 y PB-09', () => {
     await expect(api.get('/users')).rejects.toBeInstanceOf(ApiError)
     expect(getSession()?.demo).not.toBe(true)
   })
+  it('aplica el timeout aunque el llamador aporte su propio signal', async () => {
+    setSession(session)
+    const fetcher = vi.fn().mockResolvedValue(json({ ok: true }))
+    vi.stubGlobal('fetch', fetcher)
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const caller = new AbortController()
+    await api.get('/users', caller.signal)
+    expect(timeout).toHaveBeenCalledWith(20000)
+    const sent: AbortSignal = fetcher.mock.calls[0][1].signal
+    expect(sent.aborted).toBe(false)
+    caller.abort()
+    expect(sent.aborted).toBe(true)
+    timeout.mockRestore()
+  })
+  it('un cuerpo que no es JSON se informa como respuesta inválida, no como falla de red', async () => {
+    setSession(session)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200 })))
+    await expect(api.get('/users')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+  it('no oculta errores de programación como falta de conexión', async () => {
+    setSession(session)
+    const broken = {
+      status: 200,
+      ok: true,
+      json: () => {
+        throw new TypeError('bug interno')
+      },
+    }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(broken))
+    await expect(api.get('/users')).rejects.toMatchObject({ message: 'bug interno' })
+  })
   it('codifica filtros y preserva false y cero', () =>
     expect(
       queryString({ q: 'Ana & José', page: 0, is_active: false, missing: undefined, empty: '' }),
