@@ -1,8 +1,8 @@
 import { ApiError } from '../../api/errors'
 import { getSession, getSessionVersion } from '../../api/session'
-import { canAccess, ticketTransitions } from '../../lib/permissions'
+import { canAccess, incidentNextStatuses, ticketTransitions } from '../../lib/permissions'
 
-import type { Module, TicketStatus } from '../../api/types'
+import type { IncidentStatus, Module, TicketStatus } from '../../api/types'
 import { loadStore, saveStore } from './store'
 import type { Row } from './store'
 import { analytics } from './analytics'
@@ -178,6 +178,19 @@ export async function demoRequest<T>(
         !ticketTransitions[row.status as TicketStatus].includes(body.status as TicketStatus)
       )
         throw new ApiError('Transición de estado no permitida.', 409, 'INVALID_TRANSITION')
+      if (
+        collection === '/ops/incidents' &&
+        body.status &&
+        body.status !== row.status &&
+        !incidentNextStatuses(String(row.status), Boolean(row.is_maintenance)).includes(
+          body.status as IncidentStatus,
+        )
+      )
+        throw new ApiError(
+          'Transición de estado no permitida para este incidente.',
+          409,
+          'INVALID_TRANSITION',
+        )
       if (collection === '/users' && row.id === session.admin.id && body.is_active === false)
         throw new ApiError('No puedes desactivar tu propia cuenta.', 409)
       if (method === 'DELETE') {

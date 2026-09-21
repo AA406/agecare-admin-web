@@ -103,6 +103,14 @@ export const roleColors = {
   doctor: '#3A5A7C',
 }
 export const options = (keys: string[]) => keys.map((value) => ({ value, label: label(value) }))
+// Etiquetas propias: `privacy` también es un tipo de documento legal y `labels` lo nombra así.
+export const rejectReasons = [
+  { value: 'offensive', label: 'Contenido ofensivo' },
+  { value: 'spam', label: 'Spam' },
+  { value: 'privacy', label: 'Privacidad o datos personales' },
+  { value: 'off_topic', label: 'Fuera de tema' },
+  { value: 'other', label: 'Otro motivo' },
+]
 export const categories = options([
   'account_access',
   'wearable_sync',

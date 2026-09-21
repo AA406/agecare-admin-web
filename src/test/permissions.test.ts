@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { canAccess, readPermissions, ticketTransitions } from '../lib/permissions'
+import {
+  canAccess,
+  incidentNextStatuses,
+  readPermissions,
+  ticketTransitions,
+} from '../lib/permissions'
 import type { Admin, AdminRole, Module } from '../api/types'
 const admin = (role: AdminRole): Admin => ({
   id: 'test',
@@ -43,4 +48,28 @@ describe('Transiciones de tickets · PB-11', () => {
   })
   it('un ticket resuelto se puede reabrir o cerrar', () =>
     expect(ticketTransitions.resolved).toEqual(['in_progress', 'closed']))
+  it('coincide con la especificación 8.4 y con ticket_status_transitions de la BD', () =>
+    expect(ticketTransitions).toEqual({
+      open: ['in_progress'],
+      in_progress: ['waiting_user', 'resolved'],
+      waiting_user: ['in_progress'],
+      resolved: ['in_progress', 'closed'],
+      closed: [],
+    }))
+})
+describe('Transiciones de incidentes · espec. 5.5 y 5.6', () => {
+  it('un incidente avanza de investigación a observación y se resuelve', () => {
+    expect(incidentNextStatuses('investigating', false)).toEqual(['observing', 'resolved'])
+    expect(incidentNextStatuses('observing', false)).toEqual(['resolved'])
+  })
+  it('un mantenimiento nace en observación y solo se cierra como completado', () => {
+    expect(incidentNextStatuses('observing', true)).toEqual(['completed'])
+    expect(incidentNextStatuses('observing', true)).not.toContain('resolved')
+    expect(incidentNextStatuses('observing', false)).not.toContain('completed')
+  })
+  it('los incidentes cerrados y los estados desconocidos no tienen transiciones', () => {
+    expect(incidentNextStatuses('resolved', false)).toEqual([])
+    expect(incidentNextStatuses('completed', true)).toEqual([])
+    expect(incidentNextStatuses('desconocido', false)).toEqual([])
+  })
 })

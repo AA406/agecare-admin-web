@@ -211,6 +211,7 @@ export interface Staff extends Admin {
   last_login_at: string | null
   created_at: string
 }
+export type IncidentStatus = 'investigating' | 'observing' | 'resolved' | 'completed'
 export interface Incident {
   id: string
   title: string

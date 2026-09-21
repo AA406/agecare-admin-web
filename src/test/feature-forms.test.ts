@@ -3,6 +3,8 @@ import { parseContent } from '../features/content/forms'
 import { parseNewTicket, parseTicketUpdate } from '../features/support/forms'
 import { parseProduct, parseCaregiverReview } from '../features/marketplace/forms'
 import { parseStaffUpdate, parseStaffCreate } from '../features/staff/forms'
+import { parseIncidentUpdate } from '../features/operations/api'
+import { rejectReasons } from '../lib/format'
 
 const content = {
   title: 'Noticia de prueba',
@@ -60,6 +62,38 @@ it('does not erase an existing caregiver note when the new note is empty', () =>
   expect(parseCaregiverReview({ status: 'approved', internal_note: '' })).toEqual({
     status: 'approved',
   })
+})
+it('only accepts valid incident transitions and requires a resolution to close', () => {
+  const update = { description: 'Descripción', resolution: '' }
+  const incident = { status: 'investigating', is_maintenance: false }
+  expect(parseIncidentUpdate({ ...update, status: 'observing' }, incident).status).toBe('observing')
+  expect(parseIncidentUpdate({ ...update, status: 'investigating' }, incident).status).toBe(
+    'investigating',
+  )
+  expect(() => parseIncidentUpdate({ ...update, status: 'completed' }, incident)).toThrow(/status/)
+  expect(() => parseIncidentUpdate({ ...update, status: 'resolved' }, incident)).toThrow(
+    /resolución/,
+  )
+  const maintenance = { status: 'observing', is_maintenance: true }
+  expect(() => parseIncidentUpdate({ ...update, status: 'resolved' }, maintenance)).toThrow(
+    /status/,
+  )
+  expect(
+    parseIncidentUpdate({ ...update, status: 'completed', resolution: 'Listo' }, maintenance)
+      .status,
+  ).toBe('completed')
+})
+it('names the moderation reject reasons without reusing the legal document label', () => {
+  expect(rejectReasons.map((r) => r.value)).toEqual([
+    'offensive',
+    'spam',
+    'privacy',
+    'off_topic',
+    'other',
+  ])
+  expect(rejectReasons.find((r) => r.value === 'privacy')?.label).toBe(
+    'Privacidad o datos personales',
+  )
 })
 it('omits self-deactivation and always requests MFA when creating administrators', () => {
   expect(
