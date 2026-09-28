@@ -14,16 +14,35 @@ export function queryString(params: Record<string, string | number | boolean | u
   return q.size ? '?' + q : ''
 }
 
+const REQUEST_TIMEOUT_MS = 20000
 const superseded = () => new DOMException('La sesión cambió. Solicitud descartada.', 'AbortError')
+// El timeout se aplica también cuando el llamador (p. ej. React Query) aporta su propio signal.
+const withTimeout = (signal?: AbortSignal | null) => {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+const isAbort = (error: unknown) => (error as { name?: unknown } | null)?.name === 'AbortError'
 let refreshFlight: { version: number; promise: Promise<void> } | null = null
+
+// Solo un fallo de fetch (red caída, DNS, CORS, timeout) se presenta como falta de conexión.
+async function send(url: string, init: RequestInit) {
+  try {
+    return await fetch(url, init)
+  } catch (error) {
+    if (isAbort(error)) throw error
+    throw new ApiError(
+      'No pudimos conectar con el servicio. Comprueba que la API esté disponible y vuelve a intentarlo.',
+    )
+  }
+}
 
 async function refreshSession(session: Session, version: number) {
   try {
-    const response = await fetch(API_BASE + '/auth/refresh', {
+    const response = await send(API_BASE + '/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token }),
-      signal: AbortSignal.timeout(20000),
+      signal: withTimeout(),
     })
     if (getSessionVersion() !== version) throw superseded()
     if (!response.ok) throw await parseError(response)
@@ -63,10 +82,10 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
     const headers = new Headers(init.headers)
     if (init.body) headers.set('Content-Type', 'application/json')
     if (session) headers.set('Authorization', 'Bearer ' + session.access_token)
-    const response = await fetch(API_BASE + path, {
+    const response = await send(API_BASE + path, {
       ...init,
       headers,
-      signal: init.signal || AbortSignal.timeout(20000),
+      signal: withTimeout(init.signal),
     })
     assertCurrent()
     if (
@@ -103,11 +122,14 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
     assertCurrent()
     return result
   } catch (error) {
-    if (error instanceof ApiError || (error instanceof DOMException && error.name === 'AbortError'))
-      throw error
-    throw new ApiError(
-      'No pudimos conectar con el servicio. Comprueba que la API esté disponible y vuelve a intentarlo.',
-    )
+    if (error instanceof ApiError || isAbort(error)) throw error
+    if (error instanceof SyntaxError)
+      throw new ApiError(
+        'El servicio devolvió una respuesta que no pudimos interpretar.',
+        0,
+        'INVALID_RESPONSE',
+      )
+    throw error
   }
 }
 export const api = {

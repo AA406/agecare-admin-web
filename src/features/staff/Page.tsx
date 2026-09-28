@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Plus, ShieldCheck } from 'lucide-react'
 import { staffApi } from './api'
 import { parseStaffCreate, parseStaffUpdate } from './forms'
@@ -13,8 +13,21 @@ export default function Staff() {
   const { session } = useAuth()
   const [edit, setEdit] = useState<StaffMember | 'new' | null>(null)
   const [detail, setDetail] = useState<StaffMember | null>(null)
+  const dialogTrigger = useRef<HTMLButtonElement | null>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
   const refresh = useRefresh('/users', '/audit-log')
   const toast = useToast()
+  useEffect(() => {
+    if (detail || edit || !dialogTrigger.current) return
+    const target = dialogTrigger.current.isConnected ? dialogTrigger.current : addButton.current
+    dialogTrigger.current = null
+    target?.focus()
+  }, [detail, edit])
+
+  function openDetail(member: StaffMember, trigger: HTMLButtonElement) {
+    dialogTrigger.current = trigger
+    setDetail(member)
+  }
   const fields: Field[] = [
     { name: 'full_name', label: 'Nombre completo', required: true, minLength: 2, maxLength: 120 },
     ...(edit === 'new'
@@ -42,7 +55,14 @@ export default function Staff() {
         title="Equipo y accesos"
         description="Gestiona al personal autorizado para administrar AgeCare."
         action={
-          <button className="btn btn-primary" onClick={() => setEdit('new')}>
+          <button
+            ref={addButton}
+            className="btn btn-primary"
+            onClick={(event) => {
+              dialogTrigger.current = event.currentTarget
+              setEdit('new')
+            }}
+          >
             <Plus size={17} />
             Agregar integrante
           </button>
@@ -79,7 +99,10 @@ export default function Staff() {
               <div className="cell-person">
                 <span className="avatar avatar-soft">{initials(r.full_name)}</span>
                 <div>
-                  <button className="row-link" onClick={() => setDetail(r)}>
+                  <button
+                    className="row-link"
+                    onClick={(event) => openDetail(r, event.currentTarget)}
+                  >
                     {r.full_name}
                     {r.id === session?.admin.id ? ' (tú)' : ''}
                   </button>
@@ -103,7 +126,7 @@ export default function Staff() {
           {
             header: 'Acciones',
             render: (r) => (
-              <button className="text-btn" onClick={() => setDetail(r)}>
+              <button className="text-btn" onClick={(event) => openDetail(r, event.currentTarget)}>
                 Ver detalle
                 <ArrowUpRight size={14} />
               </button>

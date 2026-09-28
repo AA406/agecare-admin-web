@@ -16,6 +16,7 @@ import {
   useToast,
 } from '../../components/ui'
 import type { Field } from '../../components/ui'
+import { incidentNextStatuses } from '../../lib/permissions'
 import { useApi, useRefresh } from '../../lib/queries'
 import { componentOptions, dateTime, label, number, options, percent } from '../../lib/format'
 
@@ -76,9 +77,7 @@ export default function Operations() {
             label: 'Estado',
             type: 'select',
             options: options(
-              edit && edit.is_maintenance
-                ? ['observing', 'completed', 'resolved']
-                : ['investigating', 'observing', 'resolved'],
+              edit ? [edit.status, ...incidentNextStatuses(edit.status, edit.is_maintenance)] : [],
             ),
           },
           {

@@ -2,6 +2,7 @@ import { ArrowUpRight, Headphones, Plus } from 'lucide-react'
 import { supportApi } from './api'
 import { parseNewTicket } from './forms'
 import { useSupportTickets } from './hooks'
+import { TicketDetail } from './TicketDetail'
 
 import { useAuth } from '../../auth/AuthProvider'
 import {
@@ -220,5 +221,3 @@ export default function Support() {
     </>
   )
 }
-
-import { TicketDetail } from './TicketDetail'

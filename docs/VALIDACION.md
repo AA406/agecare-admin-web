@@ -1,5 +1,7 @@
 # Validación del frontend AgeCare
 
+Comprobación adicional del Sprint 1, 17 de septiembre de 2026: actualización de staff persistida en la API, permisos de cuatro roles, suites repetidas y defecto de devolución de foco corregido y verificado con dos nuevas pruebas de regresión. Consulta el [informe del Sprint 1](COMPROBACION_SPRINT_1.md) para resultados, límites y casos trazados. Las secciones siguientes conservan el alcance histórico de las ejecuciones del 13 y 15 de septiembre.
+
 Fecha de ejecución de las suites del frontend: 13 de septiembre de 2026. Comprobación adicional con API y PostgreSQL locales: 15 de septiembre de 2026. Versión del frontend: 1.0.0.
 
 Actualización tras la reorganización: los dos fallos de coordinación de sesión detectados en la revisión fueron corregidos. La suite mantenida ahora contiene 38 pruebas, incluidas regresiones de sesión, validación de formularios y actualización selectiva de consultas. Consulta [Revisión de seguridad](REVISION_SEGURIDAD.md). Los resultados funcionales siguientes no acreditan seguridad completa ni cumplimiento ISO.

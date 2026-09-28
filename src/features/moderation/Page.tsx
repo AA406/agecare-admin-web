@@ -4,7 +4,7 @@ import { decideModeration } from './api'
 import type { ModerationItem } from '../../api/types'
 import { Collection } from '../../components/Collection'
 import { Badge, FormDialog, Modal, PageHeading, useToast } from '../../components/ui'
-import { dateTime, label, options } from '../../lib/format'
+import { dateTime, label, options, rejectReasons } from '../../lib/format'
 import { useRefresh } from '../../lib/queries'
 export default function Moderation() {
   const [detail, setDetail] = useState<ModerationItem | null>(null)
@@ -157,7 +157,7 @@ export default function Moderation() {
                     name: 'reason_code',
                     label: 'Motivo del rechazo',
                     type: 'select' as const,
-                    options: options(['offensive', 'spam', 'privacy', 'off_topic', 'other']),
+                    options: rejectReasons,
                   },
                 ]
               : []),

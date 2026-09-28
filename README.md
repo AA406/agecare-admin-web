@@ -73,6 +73,19 @@ En Windows las pruebas de navegador usan Microsoft Edge instalado. En otros sist
 
 El proxy de Vite es para desarrollo/preview; no se incorpora al build estático. No se ha publicado la aplicación en un servicio externo.
 
+## Publicar en Vercel
+
+Arquitectura acordada: el frontend y la API son dos proyectos de Vercel y la base de datos es Neon (PostgreSQL), agregada desde el Marketplace de Vercel. `vercel.json` configura el build, el fallback del SPA (recargar `/soporte` no da 404), las cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; HTTPS y HSTS los aplica Vercel) y un proxy de `/api/*` hacia la API, de modo que el navegador usa un solo origen y el backend no necesita CORS.
+
+Orden de despliegue:
+
+1. **Base de datos.** En Vercel, Storage → Neon. Adapta la URL sin pooler para `asyncpg`: prefijo `postgresql+asyncpg://` y `?ssl=require` en lugar de `?sslmode=require&channel_binding=require`.
+2. **Tablas y datos de prueba, una sola vez.** Desde `../agecare-admin-api`, con Docker: `docker compose run --rm --no-deps -e ADMIN_DATABASE_URL="<url adaptada>" api sh -c "alembic upgrade head && python -m scripts.seed"`. El seed borra todos los datos antes de cargar los de ejemplo: no lo uses como comando de build.
+3. **API.** Proyecto de Vercel desde `agecare-admin-api` (Vercel detecta FastAPI en `app/main.py`) con `ADMIN_DATABASE_URL`, `ADMIN_JWT_SECRET` (valor largo y aleatorio) y `ADMIN_ENVIRONMENT=staging`. Comprueba `https://<api>/health`.
+4. **Frontend.** Si el dominio de producción de la API no es `agecare-admin-api.vercel.app`, corrige el `destination` del primer `rewrite` en `vercel.json`. Apunta al dominio de producción: las vistas previas suelen tener protección de acceso y el proxy fallaría. Variables del proyecto: `VITE_ENABLE_DEMO=false` y `ENABLE_EXPERIMENTAL_COREPACK=1` (usa pnpm 11.19.0 del campo `packageManager`).
+
+Con la API publicada, las cuentas del seed y sus contraseñas documentadas en el backend quedan accesibles para cualquiera que las conozca: cámbialas después del paso 2. Para una presentación sin backend basta con desplegar el frontend con `VITE_ENABLE_DEMO=true`; el proxy de `/api` no se usa en ese modo.
+
 ## Organización
 
 ```text

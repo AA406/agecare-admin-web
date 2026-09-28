@@ -2,6 +2,7 @@ import { api } from '../../api/client'
 import type { Incident } from '../../api/types'
 import { booleanField, choiceField, textField } from '../../lib/forms'
 import type { FormValues } from '../../lib/forms'
+import { incidentNextStatuses } from '../../lib/permissions'
 
 export function parseNewIncident(values: FormValues, now = Date.now()) {
   const is_maintenance = booleanField(values, 'is_maintenance')
@@ -18,14 +19,14 @@ export function parseNewIncident(values: FormValues, now = Date.now()) {
     is_maintenance,
   }
 }
-export function parseIncidentUpdate(values: FormValues, maintenance: boolean) {
-  const status = choiceField(
-    values,
-    'status',
-    maintenance
-      ? (['observing', 'completed', 'resolved'] as const)
-      : (['investigating', 'observing', 'resolved'] as const),
-  )
+export function parseIncidentUpdate(
+  values: FormValues,
+  incident: Pick<Incident, 'status' | 'is_maintenance'>,
+) {
+  const status = choiceField(values, 'status', [
+    incident.status,
+    ...incidentNextStatuses(incident.status, incident.is_maintenance),
+  ])
   const resolution = textField(values, 'resolution', 0, 2000)
   if (['resolved', 'completed'].includes(status) && !resolution)
     throw new Error('Describe la resolución antes de cerrar el incidente.')
@@ -40,6 +41,6 @@ export function saveIncident(values: FormValues, incident: Incident | 'new') {
     ? api.post<Incident>('/ops/incidents', parseNewIncident(values))
     : api.patch<Incident>(
         '/ops/incidents/' + encodeURIComponent(incident.id),
-        parseIncidentUpdate(values, incident.is_maintenance),
+        parseIncidentUpdate(values, incident),
       )
 }

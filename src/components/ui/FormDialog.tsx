@@ -57,12 +57,15 @@ export function FormDialog({
     const data = new FormData(event.currentTarget)
     const values: Record<string, unknown> = {}
     fields.forEach((field) => {
-      const v = data.get(field.name)
+      // FormData omite los campos deshabilitados: se conserva su valor inicial.
+      const v = field.disabled ? initial[field.name] : data.get(field.name)
       values[field.name] =
         field.type === 'checkbox'
-          ? v === 'on'
+          ? field.disabled
+            ? Boolean(v)
+            : v === 'on'
           : field.type === 'number'
-            ? v === ''
+            ? v === '' || v == null
               ? null
               : Number(v)
             : String(v ?? '').trim()
