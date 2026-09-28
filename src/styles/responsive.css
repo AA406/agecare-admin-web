@@ -122,9 +122,6 @@
   .login-message {
     padding: 45px 0;
   }
-  .login-message h1 {
-    font-size: 36px;
-  }
   .login-panel {
     padding: 32px;
   }
@@ -526,7 +523,7 @@
   .login-form {
     max-width: 400px;
   }
-  .login-form > h2 {
+  .login-form > h1 {
     font-size: 28px;
   }
   .login-form > .eyebrow {

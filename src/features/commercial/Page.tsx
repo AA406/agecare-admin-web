@@ -44,7 +44,6 @@ export default function Commercial() {
   return (
     <>
       <PageHeading
-        eyebrow="UNA MIRADA AL CRECIMIENTO"
         title="Uso comercial"
         description="Conoce cómo crece nuestra comunidad y evoluciona el negocio."
         action={

@@ -1,7 +1,5 @@
 # Organización del frontend
 
-El proyecto sigue siendo una aplicación React con módulos por funcionalidad. La reorganización no modifica `agecare-admin-api`, sus rutas, modelos ni contratos.
-
 ## Responsabilidades
 
 ```text

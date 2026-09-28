@@ -39,16 +39,6 @@ export function Login() {
       <section className="login-story">
         <Brand light />
         <div className="login-message">
-          <span className="eyebrow">EL CUIDADO NOS CONECTA</span>
-          <h1>
-            Detrás de cada dato,
-            <br />
-            una persona.
-          </h1>
-          <p>
-            Un espacio para acompañar a quienes cuidan, conectar a las familias y hacer que cada día
-            cuente.
-          </p>
           <div className="care-illustration" aria-hidden="true">
             <div className="orbit orbit-one" />
             <div className="orbit orbit-two" />
@@ -66,7 +56,7 @@ export function Login() {
             <LockKeyhole size={25} />
           </div>
           <span className="eyebrow">CONSOLA DE ADMINISTRACIÓN</span>
-          <h2>Te damos la bienvenida</h2>
+          <h1>Te damos la bienvenida</h1>
           <p>Ingresa con tu cuenta de equipo para continuar.</p>
           {error != null && <ErrorNotice error={error} />}
           <form
