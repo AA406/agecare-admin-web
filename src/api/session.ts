@@ -24,10 +24,23 @@ function writeSession(session: Session | null) {
   window.dispatchEvent(new Event(SESSION_EVENT))
 }
 
+let expired = false
+
 // A new identity or logout invalidates requests started by the previous session.
 export function setSession(session: Session | null) {
   version++
+  expired = false
   writeSession(session)
+}
+
+// The service rejected the session (not a user logout): the login screen explains it once.
+export function expireSession() {
+  setSession(null)
+  expired = true
+}
+export const isSessionExpired = () => expired
+export function clearSessionExpired() {
+  expired = false
 }
 
 // Updating tokens/profile preserves the identity while rejecting stale responses.

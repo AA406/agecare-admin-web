@@ -1,14 +1,17 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
+import { Login, SESSION_EXPIRED_MESSAGE } from '../auth/Login'
 import { getSession, setSession } from '../api/client'
+import { expireSession } from '../api/session'
 
 const admin = {
   id: 'audit-user',
   full_name: 'Audit Example',
   email: 'audit@example.com',
-  role: 'admin',
+  role: 'admin' as const,
   mfa_enabled: true,
 }
 const initialSession = { access_token: 'old-access', refresh_token: 'old-refresh', admin }
@@ -116,6 +119,35 @@ it('clears local access immediately without waiting for remote logout', async ()
     releaseLogout()
     await logout
   })
+})
+
+function mountLogin() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/login']}>
+          <Login />
+        </MemoryRouter>
+      </AuthProvider>
+    </QueryClientProvider>,
+  )
+}
+
+it('explains an expired session on the login screen only once (CP-SES-04)', () => {
+  setSession(initialSession)
+  expireSession()
+  mountLogin()
+  expect(screen.getByRole('alert')).toHaveTextContent(SESSION_EXPIRED_MESSAGE)
+  cleanup()
+  mountLogin()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('does not show the expiry notice after a voluntary logout', () => {
+  setSession(initialSession)
+  setSession(null)
+  mountLogin()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('does not overwrite a new demo identity with an earlier login response', async () => {

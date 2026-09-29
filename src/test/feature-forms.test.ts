@@ -5,6 +5,17 @@ import { parseProduct, parseCaregiverReview } from '../features/marketplace/form
 import { parseStaffUpdate, parseStaffCreate } from '../features/staff/forms'
 import { parseIncidentUpdate } from '../features/operations/api'
 import { rejectReasons } from '../lib/format'
+import { FieldError, textField } from '../lib/forms'
+
+// Campo rechazado por una validación, o null si no se lanzó un FieldError.
+const rejectedField = (run: () => unknown) => {
+  try {
+    run()
+  } catch (error) {
+    return error instanceof FieldError ? error.field : null
+  }
+  return null
+}
 
 const content = {
   title: 'Noticia de prueba',
@@ -29,19 +40,21 @@ it.each(['invalid-date', '2020-01-01T10:00'])(
   },
 )
 it('rejects an unsupported ticket priority before sending', () => {
-  expect(() =>
-    parseNewTicket({
-      subject: 'Ticket prueba',
-      user_email: 'test@example.com',
-      category: 'other',
-      priority: 'unknown',
-      description: 'Prueba',
-    }),
-  ).toThrow(/priority/)
+  expect(
+    rejectedField(() =>
+      parseNewTicket({
+        subject: 'Ticket prueba',
+        user_email: 'test@example.com',
+        category: 'other',
+        priority: 'unknown',
+        description: 'Prueba',
+      }),
+    ),
+  ).toBe('priority')
 })
 it('rejects reopening a closed ticket and normalizes unassigned tickets', () => {
   const values = { status: 'open', category: 'other', priority: 'low', assigned_to: '' }
-  expect(() => parseTicketUpdate(values, ['closed'])).toThrow(/status/)
+  expect(rejectedField(() => parseTicketUpdate(values, ['closed']))).toBe('status')
   expect(parseTicketUpdate({ ...values, status: 'closed' }, ['closed']).assigned_to).toBeNull()
 })
 it('rejects unsafe provider links and invalid prices', () => {
@@ -70,18 +83,35 @@ it('only accepts valid incident transitions and requires a resolution to close',
   expect(parseIncidentUpdate({ ...update, status: 'investigating' }, incident).status).toBe(
     'investigating',
   )
-  expect(() => parseIncidentUpdate({ ...update, status: 'completed' }, incident)).toThrow(/status/)
+  expect(
+    rejectedField(() => parseIncidentUpdate({ ...update, status: 'completed' }, incident)),
+  ).toBe('status')
   expect(() => parseIncidentUpdate({ ...update, status: 'resolved' }, incident)).toThrow(
     /resolución/,
   )
   const maintenance = { status: 'observing', is_maintenance: true }
-  expect(() => parseIncidentUpdate({ ...update, status: 'resolved' }, maintenance)).toThrow(
-    /status/,
-  )
+  expect(
+    rejectedField(() => parseIncidentUpdate({ ...update, status: 'resolved' }, maintenance)),
+  ).toBe('status')
   expect(
     parseIncidentUpdate({ ...update, status: 'completed', resolution: 'Listo' }, maintenance)
       .status,
   ).toBe('completed')
+})
+it('describes validation errors without technical field names (OBS-01)', () => {
+  let error: unknown
+  try {
+    textField({ full_name: 'A ' }, 'full_name', 2, 120)
+  } catch (e) {
+    error = e
+  }
+  expect(error).toBeInstanceOf(FieldError)
+  const fieldError = error as FieldError
+  expect(fieldError.field).toBe('full_name')
+  expect(fieldError.message).not.toMatch(/full_name/)
+  expect(fieldError.withLabel('Nombre completo')).toBe(
+    '«Nombre completo» debe tener entre 2 y 120 caracteres.',
+  )
 })
 it('names the moderation reject reasons without reusing the legal document label', () => {
   expect(rejectReasons.map((r) => r.value)).toEqual([

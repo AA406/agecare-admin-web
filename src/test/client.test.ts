@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError, getSession, queryString, setSession } from '../api/client'
+import { isSessionExpired } from '../api/session'
 import type { Session } from '../api/types'
 const session: Session = {
   access_token: 'old-access',
@@ -127,6 +128,12 @@ describe('Contrato HTTP · PB-08 y PB-09', () => {
     )
     await expect(api.get('/users')).rejects.toMatchObject({ status: 401 })
     expect(getSession()).toBeNull()
+    expect(isSessionExpired()).toBe(true)
+  })
+  it('un cierre de sesión voluntario no se informa como sesión expirada', () => {
+    setSession(session)
+    setSession(null)
+    expect(isSessionExpired()).toBe(false)
   })
   it('conserva la sesión si la renovación falla por red', async () => {
     setSession(session)
@@ -154,6 +161,7 @@ describe('Contrato HTTP · PB-08 y PB-09', () => {
     await expect(api.get('/users')).rejects.toMatchObject({ code: 'FORBIDDEN', requestId: 'req-1' })
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(getSession()).not.toBeNull()
+    expect(isSessionExpired()).toBe(false)
   })
   it('expone los errores por campo y conserva el conflicto de versión', async () => {
     vi.stubGlobal(

@@ -1,6 +1,6 @@
 import type { Setting } from '../../api/types'
 import type { Field } from '../../components/ui/FormDialog'
-import { textField } from '../../lib/forms'
+import { FieldError, textField } from '../../lib/forms'
 import type { FormValues } from '../../lib/forms'
 export const settingFieldNames: Record<string, string> = {
   marketplace_enabled: 'Marketplace habilitado',
@@ -93,7 +93,7 @@ export function parseSetting(edit: Setting, values: FormValues) {
       try {
         output[name] = JSON.parse(String(value))
       } catch {
-        throw new Error(`El valor de ${name} no es JSON válido.`)
+        throw new FieldError(name, (l) => `El valor de ${l} no es un JSON válido.`)
       }
     } else if (schema.type === 'number' || schema.type === 'integer') output[name] = Number(value)
     else output[name] = value

@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
 
 import { Modal } from './Modal'
 import { ErrorNotice } from './ErrorNotice'
+import { FieldError } from '../../lib/forms'
 export interface Field {
   name: string
   label: string
@@ -51,7 +52,13 @@ export function FormDialog({
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [invalidField, setInvalidField] = useState<string | null>(null)
   const formId = useId()
+  const labels = Object.fromEntries(fields.map((field) => [field.name, field.label]))
+  // Tras un rechazo de validación, el foco va al campo que hay que corregir.
+  useEffect(() => {
+    if (invalidField && !pending) document.getElementById(`${formId}-${invalidField}`)?.focus()
+  }, [invalidField, pending, formId])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -72,11 +79,15 @@ export function FormDialog({
     })
     setPending(true)
     setError(null)
+    setInvalidField(null)
     try {
       await onSubmit(values)
       onClose()
     } catch (e) {
-      setError(e)
+      if (e instanceof FieldError && labels[e.field]) {
+        setError(new Error(e.withLabel(labels[e.field])))
+        setInvalidField(e.field)
+      } else setError(e)
     } finally {
       setPending(false)
     }
@@ -90,7 +101,7 @@ export function FormDialog({
       >
         <div className="modal-body">
           {extra}
-          {error != null && <ErrorNotice error={error} />}
+          {error != null && <ErrorNotice error={error} labels={labels} />}
           <fieldset disabled={pending} className="form-fields">
             {fields.map((field) => {
               const fieldId = `${formId}-${field.name}`
@@ -100,6 +111,7 @@ export function FormDialog({
                 required: field.required,
                 disabled: field.disabled,
                 'aria-describedby': field.hint ? `${fieldId}-hint` : undefined,
+                'aria-invalid': invalidField === field.name || undefined,
               }
               return (
                 <div

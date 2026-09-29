@@ -2,7 +2,16 @@ import { AlertCircle, RefreshCw } from 'lucide-react'
 
 import { ApiError } from '../../api/errors'
 
-export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => void }) {
+// `labels` traduce los campos que informa la API (p. ej. `body.full_name`) a su nombre visible.
+export function ErrorNotice({
+  error,
+  retry,
+  labels = {},
+}: {
+  error: unknown
+  retry?: () => void
+  labels?: Record<string, string>
+}) {
   return (
     <div className="error-notice" role="alert">
       <AlertCircle size={20} />
@@ -14,7 +23,7 @@ export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => vo
           <ul>
             {error.details.map((d, i) => (
               <li key={i}>
-                {d.field ? `${d.field}: ` : ''}
+                {d.field ? `${labels[d.field.split('.').at(-1) ?? d.field] ?? d.field}: ` : ''}
                 {d.issue}
               </li>
             ))}

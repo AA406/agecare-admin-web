@@ -1,7 +1,7 @@
 import type { Session } from './types'
 import { API_BASE, DEMO_ENABLED } from './config'
 import { ApiError, parseError } from './errors'
-import { getSession, getSessionVersion, setSession, updateSession } from './session'
+import { expireSession, getSession, getSessionVersion, updateSession } from './session'
 export { API_BASE, DEMO_ENABLED } from './config'
 export { ApiError, parseError } from './errors'
 export { getSession, setSession } from './session'
@@ -60,7 +60,7 @@ async function refreshSession(session: Session, version: number) {
       error instanceof ApiError &&
       [401, 403].includes(error.status)
     )
-      setSession(null)
+      expireSession()
     throw error
   }
 }
@@ -114,7 +114,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
         getSessionVersion() === version &&
         !path.startsWith('/auth/login')
       )
-        setSession(null)
+        expireSession()
       throw error
     }
     if (response.status === 204) return undefined as T

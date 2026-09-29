@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useAuth } from './AuthProvider'
 import { Brand, ErrorNotice, Loading } from '../components/ui'
 import { ApiError, DEMO_ENABLED } from '../api/client'
+import { clearSessionExpired, isSessionExpired } from '../api/session'
 import { adminRoles } from '../lib/format'
 import type { AdminRole } from '../api/types'
+export const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró. Vuelve a iniciar sesión para continuar.'
 export function Login() {
   const auth = useAuth()
-  const [error, setError] = useState<unknown>(null)
+  const [error, setError] = useState<unknown>(() =>
+    isSessionExpired() ? new Error(SESSION_EXPIRED_MESSAGE) : null,
+  )
+  // El aviso de expiración se muestra una sola vez.
+  useEffect(() => clearSessionExpired(), [])
   const [pending, setPending] = useState(false)
   const [show, setShow] = useState(false)
   const [mfa, setMfa] = useState(false)
