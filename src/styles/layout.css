@@ -298,7 +298,7 @@
 }
 .app-footer span span {
   margin: 0 7px;
-  color: #9d9c90;
+  color: var(--ac-text-secondary);
 }
 .menu-toggle,
 .mobile-close {

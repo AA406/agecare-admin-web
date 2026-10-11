@@ -282,10 +282,10 @@ export function Layout() {
         </main>
         <footer className="app-footer">
           <span>
-            AgeCare <span>·</span> Cuidar también es conectar.
+            AgeCare <span aria-hidden="true">·</span> Cuidar también es conectar.
           </span>
           <span>
-            America/Santiago <span>·</span> v1.0
+            America/Santiago <span aria-hidden="true">·</span> v1.0
           </span>
         </footer>
       </div>
