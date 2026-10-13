@@ -18,7 +18,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { Card, DataTable, Kpi, PageHeading, QueryState } from '../../components/ui'
+import { Card, DataTable, Empty, Kpi, PageHeading, QueryState } from '../../components/ui'
 import { useApi } from '../../lib/queries'
 import { currency, dateTime, exportCsv, number, percent } from '../../lib/format'
 import type { CommercialSummary, Funnel, PeriodKey, Plans, Registrations } from '../../api/types'
@@ -161,6 +161,14 @@ export default function Commercial() {
         >
           <QueryState query={registrations}>
             {(d) => {
+              // Sin intervalos no hay serie: un período vacío no se presenta como «0 altas».
+              if (d.buckets.length === 0)
+                return (
+                  <Empty
+                    title="Sin registros en este período"
+                    description="Aún no hay altas ni bajas para mostrar. Prueba con un período más amplio."
+                  />
+                )
               const points = d.buckets.map((b, i) => ({
                 name: b.label,
                 Altas: d.signups[i],
