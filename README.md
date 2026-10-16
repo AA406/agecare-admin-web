@@ -44,6 +44,29 @@ Vite redirige `/api` a `API_PROXY_TARGET`, de modo que en desarrollo no se neces
 
 La demostración se habilita por defecto en desarrollo y se deshabilita en producción. `VITE_ENABLE_DEMO=true` permite habilitarla explícitamente para una presentación; usa `VITE_ENABLE_DEMO=false` para una entrega conectada a datos reales, especialmente si copiaste el archivo de ejemplo. Una falla de la API siempre muestra un error: no activa la demostración automáticamente.
 
+## Proyecto completo con Docker
+
+`docker-compose.yml` levanta los tres componentes del proyecto en contenedores:
+
+| Servicio | Contenido                                                                                                                                                                   | Acceso                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `db`     | PostgreSQL 16 con un volumen persistente (`pgdata`).                                                                                                                        | Solo dentro de la red de Docker.               |
+| `api`    | API del equipo backend, construida desde [Pombet/agecare-admin-api](https://github.com/Pombet/agecare-admin-api). Aplica las migraciones y carga los datos de demostración. | Solo dentro de la red de Docker.               |
+| `web`    | Este frontend compilado y servido con nginx. Reenvía `/api` a la API y aplica las mismas cabeceras de seguridad que Vercel.                                                 | [http://localhost:8080](http://localhost:8080) |
+
+Requiere Docker Desktop iniciado.
+
+```powershell
+cd H:\AGECARE\agecare-admin-web
+docker compose up --build -d
+```
+
+Inicia sesión con una de las cuentas de demostración del README de la API. Para detener los contenedores usa `docker compose down`; agrega `-v` para borrar también la base de datos.
+
+- Los datos de demostración se cargan solo la primera vez, cuando la base está vacía (`docker/seed-if-empty.py`); los reinicios conservan los cambios. Para empezar de nuevo, usa `docker compose down -v` y vuelve a levantar. `$env:SEED='false'` omite la carga.
+- Para construir la API desde una copia local en vez de GitHub, define `$env:API_CONTEXT='..\agecare-admin-api'` antes de `docker compose up --build`.
+- Solo el frontend en un contenedor, apuntando a otra API: `docker build -t agecare-admin-web .` y `docker run -p 8080:80 -e API_UPSTREAM=http://host.docker.internal:8000 agecare-admin-web`.
+
 ## Comandos
 
 | Comando                   | Resultado                                                     |
