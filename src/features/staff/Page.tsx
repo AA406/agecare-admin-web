@@ -125,6 +125,7 @@ export default function Staff() {
           { header: 'Último acceso', render: (r) => dateTime(r.last_login_at) },
           {
             header: 'Acciones',
+            className: 'col-actions',
             render: (r) => (
               <button className="text-btn" onClick={(event) => openDetail(r, event.currentTarget)}>
                 Ver detalle
