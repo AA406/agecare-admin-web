@@ -1,10 +1,13 @@
 import { ago } from './utils'
 import { roles } from './constants'
-export const STORE_KEY = 'agecare.demo.v1'
+import { caregiverFile, seedIntegrations } from './integrations'
+// v2: agrega juegos, pagos y fidelización; un almacén v1 guardado no tiene esas colecciones.
+export const STORE_KEY = 'agecare.demo.v2'
 export type Row = Record<string, unknown>
 export type Store = Record<string, Row[]>
 export function seedStore(): Store {
   return {
+    ...seedIntegrations(),
     '/users': [
       'María González',
       'Diego Fuentes',
@@ -138,13 +141,15 @@ export function seedStore(): Store {
       zone: ['Providencia', 'Ñuñoa', 'Santiago', 'La Reina'][i],
       specialties: ['Acompañamiento', 'Cuidado de personas mayores'],
       languages: ['Español'],
-      certifications_count: i + 1,
-      rating_avg: i ? 4.7 : null,
-      reviews_count: i * 7,
+      certifications_count: 3,
+      // Coincide con las reseñas sembradas en `seedIntegrations`.
+      rating_avg: [null, 4, 4.5, 4.3][i],
+      reviews_count: i,
       status: i ? 'approved' : 'pending',
       submitted_at: ago(i + 1),
       reviewed_by_name: i ? 'Ana Martínez' : null,
       internal_note: null,
+      ...caregiverFile(i, i > 0),
     })),
     '/marketplace/products': [
       'Bastón ergonómico',

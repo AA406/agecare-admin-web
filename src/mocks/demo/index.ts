@@ -6,7 +6,11 @@ import type { IncidentStatus, Module, TicketStatus } from '../../api/types'
 import { loadStore, saveStore } from './store'
 import type { Row } from './store'
 import { analytics } from './analytics'
+import { integrations } from './integrations'
+import { paginate } from './pagination'
 import { now, id } from './utils'
+
+export { paginate }
 export async function demoRequest<T>(
   url: string,
   init: RequestInit,
@@ -32,12 +36,35 @@ export async function demoRequest<T>(
       ? 'staff'
       : path.startsWith('/audit-log')
         ? 'audit'
-        : (path.split('/')[1] as Module)
+        : path.startsWith('/games-apps')
+          ? 'games'
+          : /^\/billing\/charges\/[^/]+\/refunds$/.test(path)
+            ? 'billing_refunds'
+            : (path.split('/')[1] as Module)
   if (!canAccess(session.admin, module, method !== 'GET'))
     throw new ApiError('Tu rol no tiene permisos sobre este módulo.', 403, 'FORBIDDEN')
   const store = loadStore()
   const analytical = method === 'GET' ? analytics(path, params, store) : undefined
   if (analytical !== undefined) return analytical as T
+  const integrated = integrations({ path, method, params, body, store, admin: session.admin })
+  if (integrated) {
+    if (method !== 'GET') {
+      store['/audit-log'].unshift({
+        id: id(),
+        actor: { name: session.admin.full_name },
+        action: `${module}.${method.toLowerCase()}`,
+        entity_type: module,
+        entity_id: null,
+        before: null,
+        after: body,
+        ip: '127.0.0.1',
+        user_agent: 'Demostración local',
+        created_at: now(),
+      })
+      saveStore(store)
+    }
+    return integrated.result as T
+  }
   if (path === '/settings' && method === 'GET') return { settings: store[path] } as T
   if (path === '/legal/documents' && method === 'GET') return { documents: store[path] } as T
   const collection = Object.keys(store)
@@ -244,14 +271,4 @@ export async function demoRequest<T>(
   })
   saveStore(store)
   return result as T
-}
-export function paginate(rows: Row[], params: URLSearchParams) {
-  const page = Number(params.get('page') || 1),
-    page_size = Number(params.get('page_size') || 10)
-  return {
-    items: rows.slice((page - 1) * page_size, page * page_size),
-    total: rows.length,
-    page,
-    page_size,
-  }
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { ArrowUpRight, ExternalLink, Package, Plus, Star } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, Package, Plus, Star, Trophy } from 'lucide-react'
 import { marketplaceApi } from './api'
+import { CaregiverDetail } from './CaregiverDetail'
 import { parseProduct, parseCaregiverReview } from './forms'
-import type { Caregiver, Product } from '../../api/types'
+import type { Caregiver, CaregiverRanking, Product } from '../../api/types'
 import { useAuth } from '../../auth/AuthProvider'
 import { Collection } from '../../components/Collection'
-import { Badge, FormDialog, Modal, PageHeading, useToast } from '../../components/ui'
+import { Badge, FormDialog, PageHeading, useToast } from '../../components/ui'
 import type { Field } from '../../components/ui'
 import { currency, dateTime, initials, label, number, options } from '../../lib/format'
 import { useRefresh } from '../../lib/queries'
@@ -14,7 +15,9 @@ export default function Marketplace() {
   const [tab, setTab] = useState('caregivers')
   const [product, setProduct] = useState<Product | 'new' | null>(null)
   const [caregiver, setCaregiver] = useState<Caregiver | null>(null)
-  const [preview, setPreview] = useState<Caregiver | null>(null)
+  const [preview, setPreview] = useState<{ id: string; name: string } | null>(null)
+  const open = (r: { caregiver_id: string; name: string }) =>
+    setPreview({ id: r.caregiver_id, name: r.name })
   const refresh = useRefresh('/marketplace', '/audit-log')
   const toast = useToast()
   const fields: Field[] = [
@@ -66,6 +69,9 @@ export default function Marketplace() {
         >
           Perfiles de cuidadoras
         </button>
+        <button role="tab" aria-selected={tab === 'ranking'} onClick={() => setTab('ranking')}>
+          Ranking de fidelización
+        </button>
         <button role="tab" aria-selected={tab === 'products'} onClick={() => setTab('products')}>
           Artículos de apoyo
         </button>
@@ -93,7 +99,7 @@ export default function Marketplace() {
                 <div className="cell-person">
                   <span className="avatar avatar-coral">{initials(r.name)}</span>
                   <div>
-                    <button className="row-link" onClick={() => setPreview(r)}>
+                    <button className="row-link" onClick={() => open(r)}>
                       {r.name}
                     </button>
                     <small>{r.zone}</small>
@@ -122,8 +128,58 @@ export default function Marketplace() {
             {
               header: 'Acciones',
               render: (r) => (
-                <button className="text-btn" onClick={() => setPreview(r)}>
+                <button className="text-btn" onClick={() => open(r)}>
                   Revisar
+                  <ArrowUpRight size={14} />
+                </button>
+              ),
+            },
+          ]}
+        />
+      ) : tab === 'ranking' ? (
+        <Collection<CaregiverRanking>
+          key="ranking"
+          url="/marketplace/caregivers/ranking"
+          caption="Ranking de fidelización"
+          rowKey={(r) => r.caregiver_id}
+          searchable={false}
+          columns={[
+            { header: 'Posición', render: (r) => `${r.rank}.º`, className: 'numeric' },
+            {
+              header: 'Cuidadora',
+              render: (r) => (
+                <div className="cell-person">
+                  <span className="avatar avatar-coral">{initials(r.name)}</span>
+                  <div>
+                    <button className="row-link" onClick={() => open(r)}>
+                      {r.name}
+                    </button>
+                    <small>{r.zone}</small>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              header: 'Puntos',
+              render: (r) => (
+                <span className="inline-icon">
+                  <Trophy size={14} />
+                  {number(r.points)}
+                </span>
+              ),
+            },
+            {
+              header: 'Valoración',
+              render: (r) =>
+                r.rating_avg == null
+                  ? 'Sin reseñas'
+                  : `${number(r.rating_avg)} (${r.reviews_count})`,
+            },
+            {
+              header: 'Acciones',
+              render: (r) => (
+                <button className="text-btn" onClick={() => open(r)}>
+                  Ver perfil
                   <ArrowUpRight size={14} />
                 </button>
               ),
@@ -192,40 +248,15 @@ export default function Marketplace() {
         />
       )}
       {preview && (
-        <Modal title={preview.name} subtitle="Perfil de cuidadora" onClose={() => setPreview(null)}>
-          <div className="modal-body">
-            <Badge value={preview.status} />
-            <dl className="detail-list">
-              <dt>Zona</dt>
-              <dd>{preview.zone}</dd>
-              <dt>Especialidades</dt>
-              <dd>{preview.specialties.join(', ')}</dd>
-              <dt>Idiomas</dt>
-              <dd>{preview.languages.join(', ')}</dd>
-              <dt>Certificaciones registradas</dt>
-              <dd>{preview.certifications_count}</dd>
-              <dt>Valoración</dt>
-              <dd>
-                {number(preview.rating_avg)} · {preview.reviews_count} reseñas
-              </dd>
-              <dt>Solicitud</dt>
-              <dd>{dateTime(preview.submitted_at)}</dd>
-              <dt>Revisado por</dt>
-              <dd>{preview.reviewed_by_name || 'Pendiente'}</dd>
-            </dl>
-            {can('marketplace', true) && (
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  setCaregiver(preview)
-                  setPreview(null)
-                }}
-              >
-                Actualizar revisión
-              </button>
-            )}
-          </div>
-        </Modal>
+        <CaregiverDetail
+          id={preview.id}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+          onReviewProfile={(detail) => {
+            setCaregiver(detail)
+            setPreview(null)
+          }}
+        />
       )}
       {caregiver && (
         <FormDialog
