@@ -11,6 +11,10 @@ export const readPermissions: Record<Module, AdminRole[]> = {
   legal: ['admin'],
   staff: ['admin'],
   audit: ['admin'],
+  // Módulos integrados en el Sprint 4 (matriz de `app/enums.py` del backend).
+  games: ['admin', 'analyst', 'support', 'editor', 'moderator'],
+  billing: ['admin', 'analyst', 'support'],
+  billing_refunds: ['admin'],
 }
 const writePermissions: Partial<Record<Module, AdminRole[]>> = {
   ops: ['admin', 'support'],
@@ -21,6 +25,9 @@ const writePermissions: Partial<Record<Module, AdminRole[]>> = {
   settings: ['admin'],
   legal: ['admin'],
   staff: ['admin'],
+  games: ['admin', 'editor'],
+  billing: ['admin'],
+  billing_refunds: ['admin'],
 }
 export function canAccess(admin: Admin | undefined, module: Module, write = false) {
   if (!admin) return false

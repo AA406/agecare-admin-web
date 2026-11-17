@@ -56,6 +56,8 @@ test('accesibilidad automatizada de los módulos y un formulario', async ({ page
     'contenido',
     'marketplace',
     'moderacion',
+    'juegos',
+    'pagos',
     'equipo',
     'configuracion',
     'legales',

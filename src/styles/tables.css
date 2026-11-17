@@ -81,6 +81,22 @@ tbody tr:hover {
   border-radius: 10px;
   flex-shrink: 0;
 }
+/* La columna Acciones queda fija a la derecha: si la tabla necesita desplazamiento
+   horizontal (p. ej. a 961 px), la acción sigue visible sin desplazarse (OBS-04). */
+.col-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  white-space: nowrap;
+  background: #fff;
+  box-shadow: -8px 0 8px -8px #12283f2e;
+}
+th.col-actions {
+  background: #faf9f6;
+}
+tbody tr:hover .col-actions {
+  background: #fcfcfa;
+}
 .row-actions {
   display: flex;
   align-items: center;

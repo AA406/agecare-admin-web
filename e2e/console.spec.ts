@@ -13,7 +13,7 @@ const visit = async (page: Page, name: string, heading = name) => {
   await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible()
   await expect(page.getByText('Cargando información…')).toHaveCount(0)
 }
-test('navega por los doce módulos sin errores de ejecución y exporta métricas', async ({
+test('navega por los catorce módulos sin errores de ejecución y exporta métricas', async ({
   page,
 }) => {
   const errors: string[] = []
@@ -28,6 +28,8 @@ test('navega por los doce módulos sin errores de ejecución y exporta métricas
     'Contenido',
     'Marketplace',
     'Moderación',
+    'Juegos y apps',
+    'Pagos y suscripciones',
     'Equipo y accesos',
     'Configuración',
     'Legales y privacidad',

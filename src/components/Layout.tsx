@@ -8,7 +8,9 @@ import {
   ChevronRight,
   CircleHelp,
   ClipboardList,
+  CreditCard,
   FileCheck2,
+  Gamepad2,
   Headphones,
   LayoutDashboard,
   LogOut,
@@ -54,6 +56,8 @@ export const navigation: {
       { path: '/contenido', name: 'Contenido', icon: BookOpen, module: 'content' },
       { path: '/marketplace', name: 'Marketplace', icon: ShoppingBag, module: 'marketplace' },
       { path: '/moderacion', name: 'Moderación', icon: ShieldCheck, module: 'moderation' },
+      { path: '/juegos', name: 'Juegos y apps', icon: Gamepad2, module: 'games' },
+      { path: '/pagos', name: 'Pagos y suscripciones', icon: CreditCard, module: 'billing' },
     ],
   },
   {

@@ -7,7 +7,9 @@ src/
   features/
     support/          Página, detalle, búsqueda, formularios y operaciones de tickets
     content/          Pantalla, validación y operaciones de contenido
-    marketplace/      Perfiles y artículos con entradas tipadas
+    marketplace/      Perfiles, documentos, reseñas, ranking de fidelización y artículos
+    games/            Catálogo de juegos y apps: alta, edición y activación
+    billing/          Suscripciones y cobros: resumen, cancelación, extensión, reintento y reembolso
     staff/            Administración de equipo y actualización del perfil propio
     moderation/       Revisión y decisiones de moderación
     operations/       Estado de servicios y reglas de incidentes

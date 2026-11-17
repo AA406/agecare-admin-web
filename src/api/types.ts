@@ -10,6 +10,9 @@ export type Module =
   | 'legal'
   | 'staff'
   | 'audit'
+  | 'games'
+  | 'billing'
+  | 'billing_refunds'
 export type AppRole = 'family' | 'caregiver' | 'elder' | 'doctor'
 export type PeriodKey =
   | 'today'
@@ -251,6 +254,169 @@ export interface Caregiver {
   submitted_at: string
   reviewed_by_name: string | null
   internal_note: string | null
+  photo_url?: string | null
+}
+export interface CaregiverDocument {
+  doc_type: string
+  file_url: string
+  original_filename: string
+  uploaded_at: string
+  status: string
+  pending_file_url: string | null
+  pending_filename: string | null
+  review_note: string | null
+  reviewed_at: string | null
+  reviewed_by_name: string | null
+}
+export interface CaregiverDetail extends Caregiver {
+  email: string
+  certifications_verified: boolean
+  pending_documents: number
+  documents: CaregiverDocument[]
+}
+export interface CaregiverReview {
+  id: string
+  caregiver_id: string
+  family_name: string
+  rating: number
+  comment: string | null
+  job_reference: string | null
+  points_awarded: number
+  created_at: string
+  archived_at: string | null
+  archived_by_name: string | null
+}
+export interface CaregiverRanking {
+  rank: number
+  caregiver_id: string
+  name: string
+  photo_url: string | null
+  zone: string
+  points: number
+  rating_avg: number | null
+  reviews_count: number
+  status: string
+}
+export interface GameApp {
+  id: string
+  title: string
+  slug: string
+  description: string | null
+  item_type: 'game' | 'app'
+  category: string
+  target_url: string | null
+  is_active: boolean
+  min_tier: 'gratuito' | 'dorado' | 'platino'
+  featured: boolean
+  resource_kind: 'local' | 'external'
+  created_at: string
+  updated_at: string
+  created_by_name: string | null
+}
+export type SubscriptionStatus = 'incomplete' | 'active' | 'past_due' | 'canceled' | 'expired'
+export interface BillingPaymentMethod {
+  id: string
+  card_type: string | null
+  card_last4: string | null
+  status: string
+  provider: string
+}
+export interface BillingSubscription {
+  id: string
+  plan_code: string
+  plan_name: string
+  status: SubscriptionStatus
+  status_name: string
+  price_amount: number
+  currency_code: string
+  current_period_start: string | null
+  current_period_end: string | null
+  next_charge_at: string | null
+  cancel_at_period_end: boolean
+  retry_count: number
+  started_at: string | null
+  canceled_at: string | null
+  cancel_reason: string | null
+  cancel_note: string | null
+  payment_method: BillingPaymentMethod | null
+  user_id: string
+  user_email: string
+  user_name: string | null
+  created_at: string
+}
+export interface BillingCharge {
+  id: string
+  subscription_id: string
+  plan_code: string
+  kind: string
+  buy_order: string
+  amount: number
+  refunded_amount: number
+  currency_code: string
+  status: string
+  period_start: string
+  period_end: string
+  card_last4: string | null
+  authorization_code: string | null
+  transaction_date: string | null
+  failure_message: string | null
+  failure_code: string | null
+  attempt: number
+  user_email: string
+  created_at: string
+}
+export interface BillingEvent {
+  id: number
+  type: string
+  actor_type: string
+  charge_id: string | null
+  created_at: string
+}
+export interface BillingRefund {
+  id: string
+  charge_id: string
+  amount: number
+  status: string
+  refund_type: string | null
+  reason: string
+  failure_message: string | null
+  requested_by_name: string | null
+  created_at: string
+}
+export interface BillingSubscriptionDetail {
+  subscription: BillingSubscription
+  charges: BillingCharge[]
+  events: BillingEvent[]
+}
+export interface BillingChargeDetail {
+  charge: BillingCharge
+  refunds: BillingRefund[]
+  refundable_amount: number
+}
+export interface BillingSummary {
+  currency_code: string
+  mrr: number
+  plans: { plan_code: string; plan_name: string; active: number; past_due: number; mrr: number }[]
+  subscriptions: {
+    active: number
+    past_due: number
+    incomplete: number
+    cancel_scheduled: number
+    canceled_30d: number
+    started_30d: number
+  }
+  charges_30d: {
+    approved: number
+    failed: number
+    approval_rate: number | null
+    gross_revenue: number
+    refunded: number
+    net_revenue: number
+  }
+  upcoming_7d: { count: number; amount: number }
+  unresolved_charges: number
+  gateway: string
+  computed_at: string
 }
 export interface Product {
   id: string

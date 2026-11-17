@@ -11,13 +11,16 @@ export function DataTable<T>({
   rows,
   rowKey,
   caption,
+  empty,
 }: {
   columns: Column<T>[]
   rows: T[]
   rowKey: (row: T) => string
   caption: string
+  // Mensaje propio cuando la tabla no es un listado filtrable (por ejemplo, dentro de una ficha).
+  empty?: ReactNode
 }) {
-  if (!rows.length) return <Empty />
+  if (!rows.length) return empty ?? <Empty />
   return (
     <div className="table-scroll">
       <table>
