@@ -23,6 +23,29 @@ afterEach(() => {
   vi.unstubAllGlobals()
   setSession(null)
 })
+describe('Mensajes de error de los módulos integrados', () => {
+  it('muestra el mensaje de FastAPI cuando el servicio responde {"detail": "…"}', async () => {
+    setSession(session)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ detail: 'Ya existe un elemento con este slug.' }, 400)),
+    )
+    await expect(api.post('/games-apps/', {})).rejects.toMatchObject({
+      message: 'Ya existe un elemento con este slug.',
+      status: 400,
+    })
+  })
+  it('ignora un detail que no es texto (lista de validaciones) y usa el mensaje genérico', async () => {
+    setSession(session)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ detail: [{ msg: 'x' }] }, 422)),
+    )
+    await expect(api.post('/games-apps/', {})).rejects.toMatchObject({
+      message: 'No se pudo completar la solicitud (422).',
+    })
+  })
+})
 describe('Contrato HTTP · PB-08 y PB-09', () => {
   it('no reenvía una solicitud antigua usando la cuenta nueva tras un 401 tardío', async () => {
     setSession(session)
