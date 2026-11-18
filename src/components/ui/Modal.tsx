@@ -21,8 +21,16 @@ export function Modal({
   const headingId = useId()
   useEffect(() => {
     const dialog = ref.current!
+    // El control que abrió el diálogo, capturado antes de que showModal mueva el foco.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // OBS-06: al cerrar (Escape, botón o envío) el foco vuelve al control que abrió el diálogo si
+      // sigue en la página. Si desapareció (otro diálogo o una fila que se volvió a dibujar), la
+      // pantalla decide adónde llevarlo, como hace Equipo y accesos.
+      if (opener && opener !== document.body && opener.isConnected) opener.focus()
+    }
   }, [])
   return (
     <dialog

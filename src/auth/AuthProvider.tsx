@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/client'
+import { api, revokeSession } from '../api/client'
 import { DEMO_ENABLED } from '../api/config'
 import {
   getSession,
@@ -105,10 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signingIn.current = false
     const current = getSession()
     // Capture the outgoing token before clearing local access immediately.
-    const revocation =
-      current && !current.demo
-        ? api.post('/auth/logout', { refresh_token: current.refresh_token })
-        : Promise.resolve()
+    const revocation = current && !current.demo ? revokeSession(current) : Promise.resolve()
     setSession(null)
     setLoading(false)
     client.clear()

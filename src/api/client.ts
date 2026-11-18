@@ -65,6 +65,38 @@ async function refreshSession(session: Session, version: number) {
   }
 }
 
+// OBS-08: el servicio exige un token de acceso vigente para revocar la sesión y ese token dura pocos
+// minutos. Si ya venció, se renueva una vez con el token de renovación y se revoca con los tokens
+// nuevos. Si la renovación también se rechaza, la sesión ya no es utilizable en el servidor y no
+// queda nada que revocar.
+export async function revokeSession(session: Session) {
+  const logout = (tokens: Pick<Session, 'access_token' | 'refresh_token'>) =>
+    send(API_BASE + '/auth/logout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + tokens.access_token,
+      },
+      body: JSON.stringify({ refresh_token: tokens.refresh_token }),
+      signal: withTimeout(),
+    })
+  let response = await logout(session)
+  if (response.status === 401) {
+    const refreshed = await send(API_BASE + '/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+      signal: withTimeout(),
+    })
+    if (refreshed.status === 401) return
+    if (!refreshed.ok) throw await parseError(refreshed)
+    response = await logout(
+      (await refreshed.json()) as Pick<Session, 'access_token' | 'refresh_token'>,
+    )
+  }
+  if (!response.ok) throw await parseError(response)
+}
+
 export async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const session = getSession()
   const version = getSessionVersion()

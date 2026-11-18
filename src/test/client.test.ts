@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, getSession, queryString, setSession } from '../api/client'
+import { api, ApiError, getSession, queryString, revokeSession, setSession } from '../api/client'
 import { isSessionExpired } from '../api/session'
 import type { Session } from '../api/types'
 const session: Session = {
@@ -248,4 +248,40 @@ describe('Contrato HTTP · PB-08 y PB-09', () => {
     expect(
       queryString({ q: 'Ana & José', page: 0, is_active: false, missing: undefined, empty: '' }),
     ).toBe('?q=Ana+%26+Jos%C3%A9&page=0&is_active=false'))
+})
+describe('Cierre de sesión con el token de acceso vencido · OBS-08', () => {
+  it('renueva una vez y revoca con los tokens nuevos', async () => {
+    const calls: { url: string; auth: string | null; body: unknown }[] = []
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers)
+      calls.push({ url, auth: headers.get('Authorization'), body: JSON.parse(String(init.body)) })
+      if (url.endsWith('/auth/refresh'))
+        return json({ access_token: 'new-access', refresh_token: 'new-refresh' })
+      if (headers.get('Authorization') === 'Bearer old-access')
+        return json({ error: { code: 'UNAUTHORIZED', message: 'Tu sesión expiró.' } }, 401)
+      return new Response(null, { status: 204 })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    await revokeSession(session)
+    expect(calls.map((c) => [c.url.split('/admin')[1], c.auth, c.body])).toEqual([
+      ['/auth/logout', 'Bearer old-access', { refresh_token: 'old-refresh' }],
+      ['/auth/refresh', null, { refresh_token: 'old-refresh' }],
+      ['/auth/logout', 'Bearer new-access', { refresh_token: 'new-refresh' }],
+    ])
+  })
+  it('no falla si la renovación también se rechaza: ya no hay sesión que revocar', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        json({ error: { code: 'UNAUTHORIZED', message: 'Tu sesión expiró.' } }, 401),
+      ),
+    )
+    await expect(revokeSession(session)).resolves.toBeUndefined()
+  })
+  it('revoca directamente cuando el token de acceso sigue vigente', async () => {
+    const fetcher = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetcher)
+    await revokeSession(session)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 })
