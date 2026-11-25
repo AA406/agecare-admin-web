@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.vs
+.local
+.env
+.env.*
+playwright-report
+test-results
+*.tsbuildinfo
+Dockerfile
+docker-compose.yml
