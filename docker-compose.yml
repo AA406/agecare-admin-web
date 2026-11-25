@@ -1,5 +1,6 @@
-# Proyecto completo AgeCare Administración en Docker (Hito 2):
-# base de datos PostgreSQL, API del equipo backend y frontend de este repositorio.
+# Proyecto completo AgeCare Administración en Docker (Hito 2, actualizado a la versión final del Sprint 4):
+# base de datos PostgreSQL, API del equipo backend (con juegos, marketplace y fidelización, y pagos)
+# y frontend de este repositorio.
 # Uso: docker compose up --build  ->  http://localhost:8080
 name: agecare-admin
 
@@ -19,10 +20,11 @@ services:
       retries: 20
 
   api:
-    # API del equipo backend; se construye directamente desde su repositorio.
-    # Para usar una copia local, define API_CONTEXT (por ejemplo, ../agecare-admin-api).
+    # API del equipo backend; se construye directamente desde su repositorio, fijada en la versión
+    # validada con la consola (fdc9cf5, 16/11/2026: incluye los PR #6 a #8 de los equipos 5, 4 y 3).
+    # Para usar otra versión o una copia local, define API_CONTEXT (por ejemplo, ../agecare-admin-api).
     build:
-      context: ${API_CONTEXT:-https://github.com/Pombet/agecare-admin-api.git#main}
+      context: ${API_CONTEXT:-https://github.com/Pombet/agecare-admin-api.git#fdc9cf5d9ee0d5a1e8ec986db96d33e7548060e6}
     depends_on:
       db:
         condition: service_healthy
@@ -30,6 +32,10 @@ services:
       ADMIN_DATABASE_URL: postgresql+asyncpg://agecare:agecare@db:5432/agecare_admin
       ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-solo-para-desarrollo-local}
       ADMIN_CORS_ORIGINS: http://localhost:8080
+      # Pagos: simulador de la pasarela (sin cobros reales) y direcciones locales de retorno.
+      ADMIN_BILLING_GATEWAY: fake
+      ADMIN_PUBLIC_BASE_URL: http://localhost:8080
+      ADMIN_BILLING_RETURN_URL: http://localhost:8080/pagos
       SEED: ${SEED:-auto}
     volumes:
       - ./docker/seed-if-empty.py:/srv/tools/seed-if-empty.py:ro
