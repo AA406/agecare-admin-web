@@ -7,6 +7,8 @@ export const settingFieldNames: Record<string, string> = {
   music_director_enabled: 'Director Musical habilitado',
   explicit_cancellation: 'Contabilizar cancelación explícita',
   inactivity_days: 'Días de inactividad',
+  // OBS-10: la API del equipo backend usa inactive_days en la definición de bajas.
+  inactive_days: 'Días de inactividad',
   p95_ms: 'Latencia p95 máxima (ms)',
   error_rate: 'Tasa máxima de errores (0 a 1)',
   gold: 'Dorado (CLP)',
