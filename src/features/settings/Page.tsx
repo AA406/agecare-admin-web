@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, Settings2, ShieldCheck } from 'lucide-react'
 import { buildSettingForm, settingFieldNames } from './forms'
-import { saveSetting } from './api'
+import { saveSetting, withSavedSetting } from './api'
 import type { Setting } from '../../api/types'
 import {
   Badge,
@@ -25,7 +26,8 @@ const settingNames: Record<string, string> = {
 export default function Settings() {
   const query = useApi<{ settings: Setting[] }>('/settings')
   const [edit, setEdit] = useState<Setting | null>(null)
-  const refresh = useRefresh('/settings', '/audit-log')
+  const client = useQueryClient()
+  const refreshAudit = useRefresh('/audit-log')
   const toast = useToast()
   const { initial, fields } = buildSettingForm(edit)
   return (
@@ -105,8 +107,11 @@ export default function Settings() {
           initial={initial}
           onClose={() => setEdit(null)}
           onSubmit={async (values) => {
-            await saveSetting(edit, values)
-            await refresh()
+            const saved = await saveSetting(edit, values)
+            client.setQueryData<{ settings: Setting[] }>(['/settings'], (d) =>
+              withSavedSetting(d, saved),
+            )
+            await refreshAudit()
             toast('Parámetro actualizado correctamente.')
           }}
         />
